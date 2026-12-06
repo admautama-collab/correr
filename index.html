@@ -209,10 +209,10 @@ function routineSegs(r,key){return r.items.map(([label,s,how],i)=>({t:'mob',s,la
 function routineTotal(r){return r.items.reduce((a,b)=>a+b[1],0);}
 // Progresión de trote: [repeticiones, segundos trote, segundos andar]
 // Progresión de carrera continua (segundos de trote seguido a 8:30–9:00 min/km), una semana por nivel
-const PROG=[1200,1320,1500,1500,1680,1800,1920,2100];
+const PROG=[1200,1200,1320,1320,1500,1500,1680,1680,1800,1800,1920,2100];
 // Semana de rodilla: si la última carrera acabó mal, se vuelve a intervalos suaves hasta que pasen 7 días
 const INTERVALO_SUAVE=[6,90,90];
-const WEEKS_SHOWN=8;
+const WEEKS_SHOWN=12;
 
 let S=load();
 function load(){
@@ -279,7 +279,7 @@ function sessionFor(dateIso){
   const ov=S.override[dateIso]; if(ov==='rest') return {kind:'rest',title:'Descanso',date:dateIso};
   const dow=fromIso(dateIso).getDay(); // 0 dom
   if(dateIso<PLAN_START) return {kind:'rest',title:'Antes del plan',date:dateIso};
-  const kind=ov||({1:'run',3:'run',5:'run',0:'run',6:'walk',2:'fuerza',4:'fuerza'})[dow];
+  const kind=ov||({0:'run',2:'fuerza',4:'fuerza',1:'walk',3:'walk',5:'walk',6:'walk'})[dow];
   if(kind==='run'){
     const lvl=levelFor(dateIso);
     const lr=completedRuns().filter(s=>s.date<dateIso).sort((a,b)=>a.date<b.date?1:-1)[0];
@@ -296,7 +296,7 @@ function sessionFor(dateIso){
     segs.push({t:'cool',s:300,label:'Vuelta a la calma'});
     return {kind,date:dateIso,level:lvl,title:'Carrera continua '+fmtMin(r)+' a 8:30–9:00',segs,total:segs.reduce((a,b)=>a+b.s,0),runSecs:r};
   }
-  if(kind==='walk') return {kind,date:dateIso,title:'Caminata rápida 35 min',segs:[{t:'walk',s:2100,label:'Caminata'}],total:2100};
+  if(kind==='walk') return {kind,date:dateIso,title:'Caminata si hay tiempo · 30 min',segs:[{t:'walk',s:1800,label:'Caminata'}],total:1800,optional:true};
   if(kind==='fuerza') return {kind,date:dateIso,title:'Fuerza en casa · 10 min'};
   return {kind:'rest',title:'Descanso',date:dateIso};
 }
@@ -440,7 +440,7 @@ function viewDay(){
 function viewPlan(){
   const v=el('div',{class:'view'});
   const [y,m]=monthCursor.split('-').map(Number);
-  v.append(el('div',{class:'topbar'},el('h1',{},'Plan'),el('span',{class:'muted'},'8 semanas · L X V D')));
+  v.append(el('div',{class:'topbar'},el('h1',{},'Plan'),el('span',{class:'muted'},'1 carrera/semana · domingo')));
   v.append(el('div',{class:'row between'},
     el('button',{class:'btn ghost',onclick:()=>{const d=new Date(y,m-2,1);monthCursor=iso(d).slice(0,7);render();}},'‹'),
     el('h2',{},MONTHS[m-1][0].toUpperCase()+MONTHS[m-1].slice(1)+' '+y),
@@ -461,7 +461,7 @@ function viewPlan(){
     list.append(el('div',{class:'row between',style:cur?'font-weight:600':''},
       el('span',{},el('span',{class:'num',style:'display:inline-block;width:38px;color:var(--muted)'},'S'+(w+1)),ses.title||'—'),
       el('span',{class:'muted small'},fromIso(mon).getDate()+' '+MONTHS[fromIso(mon).getMonth()].slice(0,3))));}
-  list.append(el('p',{class:'muted small',style:'margin:6px 0 0'},'Avanza una semana por semana. Si una carrera acaba con la rodilla a 5 o más, o sube 2 puntos, la semana siguiente vuelve a intervalos suaves y la progresión se frena.'));
+  list.append(el('p',{class:'muted small',style:'margin:6px 0 0'},'Sube cada dos semanas (una carrera por semana). Si una carrera acaba con la rodilla a 5 o más, o sube 2 puntos, la semana siguiente vuelve a intervalos suaves y la progresión se frena.'));
   v.append(list);
   return v;
 }
@@ -985,7 +985,7 @@ function viewAjustes(){
   v.append(el('div',{class:'card stack'},
     el('h3',{},'Reglas del plan'),
     el('ul',{class:'small',style:'margin:0;padding-left:18px;color:var(--muted);display:flex;flex-direction:column;gap:4px'},
-      el('li',{},'Carrera lunes, miércoles, viernes y domingo. Sábado caminata. Martes y jueves fuerza.'),
+      el('li',{},'Carrera solo el domingo. Fuerza martes y jueves (10 min). El resto, caminata si hay tiempo; si no, nada y sin culpa.'),
       el('li',{},'Si la rodilla acaba en 5 o más, o sube 2 puntos, la semana siguiente es de intervalos suaves (semana de rodilla).'),
       el('li',{},'Pulso en reposo 6 o más por encima de tu normal: día de andar o descansar.'),
       el('li',{},'Si bajas escaleras con molestia, no se corre ese día.'),
